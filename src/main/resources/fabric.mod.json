@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "skylyrics",
+	"version": "${version}",
+	"name": "Sky Lyrics",
+	"description": "Detects the song you're playing on your computer (Spotify, Apple Music, YouTube in a browser, etc.) and writes its synced lyrics across the sky.",
+	"authors": ["You"],
+	"license": "CC0-1.0",
+	"icon": "assets/skylyrics/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.skylyrics.SkyLyricsClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
