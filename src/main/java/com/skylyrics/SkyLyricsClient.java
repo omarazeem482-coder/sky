@@ -39,7 +39,10 @@ public final class SkyLyricsClient implements ClientModInitializer {
 		config = SkyLyricsConfig.load();
 		WATCHER.start();
 
-		ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			tick();
+			SkyRenderer.tick(client);
+		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> WATCHER.stop());
 		LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(SkyRenderer::render);
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> dispatcher.register(

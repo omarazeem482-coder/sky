@@ -8,6 +8,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Draws the lyrics as huge floating text up in the sky, always facing you.
  *
@@ -26,7 +31,44 @@ public final class SkyRenderer {
 	private static String lastSongKey;
 	private static long lineChangedNanos;
 
+	/**
+	 * Text widths, measured during the client tick. Measuring text can make Minecraft load new
+	 * letter images, which is not allowed in the middle of drawing the world (it crashes), so
+	 * the renderer only ever reads from this cache.
+	 */
+	private static final Map<String, Integer> WIDTHS = new ConcurrentHashMap<>();
+	/** Text the renderer wanted but that hasn't been measured yet. */
+	private static final Set<String> TO_MEASURE = ConcurrentHashMap.newKeySet();
+	private static Lyrics measuredLyrics;
+
 	private SkyRenderer() {
+	}
+
+	/** Called every client tick, outside of rendering: measures (and so pre-loads) all text. */
+	static void tick(Minecraft mc) {
+		Font font = mc.font;
+		if (font == null) {
+			return;
+		}
+		if (WIDTHS.size() > 3000) {
+			WIDTHS.clear();
+			measuredLyrics = null;
+		}
+		Lyrics lyrics = SkyLyricsClient.lyrics();
+		if (lyrics != null && lyrics != measuredLyrics) {
+			measuredLyrics = lyrics;
+			for (int i = 0; i < lyrics.size(); i++) {
+				measure(font, textOf(lyrics.get(i)));
+			}
+		}
+		for (String s : new ArrayList<>(TO_MEASURE)) {
+			measure(font, s);
+			TO_MEASURE.remove(s);
+		}
+	}
+
+	private static void measure(Font font, String text) {
+		WIDTHS.computeIfAbsent(text, font::width);
 	}
 
 	static void render(LevelRenderContext context) {
@@ -138,7 +180,12 @@ public final class SkyRenderer {
 	/** One centred line of text. {@code y} is in unscaled font pixels; {@code k} is its own size. */
 	private static void drawLine(PoseStack poseStack, SubmitNodeCollector collector, Font font, String text,
 								 float y, float k, int rgb, float alpha, boolean shadow, boolean background) {
-		int width = font.width(text);
+		Integer measured = WIDTHS.get(text);
+		if (measured == null) {
+			TO_MEASURE.add(text); // measured next tick, drawn from then on
+			return;
+		}
+		int width = measured;
 		if (width <= 0) {
 			return;
 		}
